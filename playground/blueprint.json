@@ -17,6 +17,68 @@
       }
     },
     {
+      "step": "mkdir",
+      "path": "/wordpress/wp-content/themes/demo-boutique"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/footer.php",
+      "data": "</main>\n<footer class=\"wrap\"><small>Demo site for a fictional boutique.</small></footer>\n<?php wp_footer(); ?>\n</body>\n</html>\n"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/functions.php",
+      "data": "<?php\ndefined( 'ABSPATH' ) || exit;\n\nadd_action( 'after_setup_theme', function () {\n\tadd_theme_support( 'title-tag' );\n\tadd_theme_support( 'post-thumbnails' );\n} );\n\nadd_action( 'wp_enqueue_scripts', function () {\n\twp_enqueue_style( 'demo-boutique', get_stylesheet_uri(), array(), '1.0.0' );\n} );\n\n// Registers the fields in code, shown only on pages using the Collection template.\nadd_action( 'acf/init', function () {\n\t$field = function ( $name, $label, $type, $extra = array() ) {\n\t\treturn array_merge( array( 'key' => 'field_db_' . $name, 'name' => $name, 'label' => $label, 'type' => $type ), $extra );\n\t};\n\n\tacf_add_local_field_group( array(\n\t\t'key'      => 'group_db_collection',\n\t\t'title'    => 'Collection details',\n\t\t'fields'   => array(\n\t\t\t$field( 'hero_heading', 'Hero heading', 'text' ),\n\t\t\t$field( 'hero_text', 'Hero text', 'textarea' ),\n\t\t\t$field( 'hero_image', 'Hero image', 'image', array( 'return_format' => 'id' ) ),\n\t\t\t$field( 'button_label', 'Button label', 'text' ),\n\t\t\t$field( 'button_url', 'Button link', 'url' ),\n\t\t),\n\t\t'location' => array( array( array( 'param' => 'page_template', 'operator' => '==', 'value' => 'template-collection.php' ) ) ),\n\t) );\n} );\n"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/header.php",
+      "data": "<!doctype html>\n<html <?php language_attributes(); ?>>\n<head>\n\t<meta charset=\"<?php bloginfo( 'charset' ); ?>\">\n\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<?php wp_head(); ?>\n</head>\n<body <?php body_class(); ?>>\n<?php wp_body_open(); ?>\n<header class=\"wrap\"><a href=\"<?php echo esc_url( home_url( '/' ) ); ?>\"><?php bloginfo( 'name' ); ?></a></header>\n<main class=\"wrap\">\n"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/index.php",
+      "data": "<?php\nget_header();\nwhile ( have_posts() ) {\n\tthe_post();\n\techo '<article><h1>' . esc_html( get_the_title() ) . '</h1>';\n\tthe_content();\n\techo '</article>';\n}\nget_footer();\n"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/template-collection.php",
+      "data": "<?php\n/**\n * Template Name: Collection\n */\nget_header();\n\nwhile ( have_posts() ) :\n\tthe_post();\n\n\t// Works even when the ACF plugin is switched off.\n\t$value   = function ( $name ) {\n\t\treturn function_exists( 'get_field' ) ? get_field( $name ) : '';\n\t};\n\t$heading = $value( 'hero_heading' ) ?: get_the_title();\n\t$text    = $value( 'hero_text' );\n\t$image   = $value( 'hero_image' );\n\t$label   = $value( 'button_label' );\n\t$url     = $value( 'button_url' );\n\t?>\n\t<section class=\"hero\">\n\t\t<?php if ( $image ) { echo wp_get_attachment_image( $image, 'large' ); } ?>\n\t\t<h1><?php echo esc_html( $heading ); ?></h1>\n\t\t<?php if ( $text ) : ?>\n\t\t\t<p><?php echo esc_html( $text ); ?></p>\n\t\t<?php endif; ?>\n\t\t<?php if ( $label && $url ) : ?>\n\t\t\t<a class=\"button\" href=\"<?php echo esc_url( $url ); ?>\"><?php echo esc_html( $label ); ?></a>\n\t\t<?php endif; ?>\n\t</section>\n\t<div class=\"details\"><?php the_content(); ?></div>\n\t<?php\nendwhile;\n\nget_footer();\n"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/themes/demo-boutique/style.css",
+      "data": "/*\nTheme Name: Demo Boutique\nDescription: Learning theme for a fictional boutique, with a custom page template and ACF fields.\nVersion: 1.0.0\nRequires at least: 6.0\nRequires PHP: 7.4\nText Domain: demo-boutique\n*/\n* { box-sizing: border-box; }\nbody { margin: 0; font-family: Georgia, serif; background: #faf7f2; color: #2a2420; line-height: 1.6; }\n.wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }\na { color: inherit; }\nimg { max-width: 100%; height: auto; display: block; }\n.hero { text-align: center; padding: 48px 0; }\n.hero img { margin: 0 auto 24px; border-radius: 8px; }\n.hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 12px; }\n.button { display: inline-block; padding: 12px 28px; background: #2a2420; color: #fff; text-decoration: none; border-radius: 999px; }\n.details { border-top: 1px solid #ddd3c5; padding-top: 24px; }\n"
+    },
+    {
+      "step": "activateTheme",
+      "themeFolderName": "demo-boutique"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\n$id = wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Winter Collection','post_content'=>'A sample page for a fictional boutique.'));\nupdate_post_meta($id, '_wp_page_template', 'template-collection.php');\n$fields = array('hero_heading'=>'The Winter Edit','hero_text'=>'Hand-finished pieces from a fictional demo label.','button_label'=>'Enquire','button_url'=>'https://example.com');\nforeach ($fields as $k=>$v) { update_post_meta($id, $k, $v); update_post_meta($id, '_'.$k, 'field_db_'.$k); }\nupdate_option('show_on_front', 'page'); update_option('page_on_front', $id);\n"
+    }
+  ]
+}
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "advanced-custom-fields"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
       "step": "writeFile",
       "path": "/wordpress/wp-content/themes/demo-boutique/footer.php",
       "data": "</main>\n<footer class=\"wrap\"><small>Demo site for a fictional boutique.</small></footer>\n<?php wp_footer(); ?>\n</body>\n</html>\n"
