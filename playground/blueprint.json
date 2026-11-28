@@ -18,6 +18,37 @@
     },
     {
       "step": "runPHP",
+      "code": "<?php\nmkdir('/wordpress/wp-content/themes/demo-boutique', 0755, true);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/footer.php', <<<'EOT'\n</main>\n<footer class='wrap'><small>Demo site for a fictional boutique.</small></footer>\n<?php wp_footer(); ?>\n</body>\n</html>\nEOT\n);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/header.php', <<<'EOT'\n<!doctype html>\n<html <?php language_attributes(); ?>>\n<head>\n  <meta charset='<?php bloginfo( 'charset' ); ?>'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <?php wp_head(); ?>\n</head>\n<body <?php body_class(); ?>>\n<?php wp_body_open(); ?>\n<header class='wrap'><a href='<?php echo esc_url( home_url( '/' ) ); ?>'><?php bloginfo( 'name' ); ?></a></header>\n<main class='wrap'>\nEOT\n);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/index.php', <<<'EOT'\n<?php\nget_header();\nwhile ( have_posts() ) {\n  the_post();\n  echo '<article><h1>' . esc_html( get_the_title() ) . '</h1>';\n  the_content();\n  echo '</article>';\n}\nget_footer();\nEOT\n);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/functions.php', <<<'EOT'\n<?php\ndefined( 'ABSPATH' ) || exit;\n\nadd_action( 'after_setup_theme', function () {\n  add_theme_support( 'title-tag' );\n  add_theme_support( 'post-thumbnails' );\n} );\n\nadd_action( 'wp_enqueue_scripts', function () {\n  wp_enqueue_style( 'demo-boutique', get_stylesheet_uri(), array(), '1.0.0' );\n} );\n\n// Registers the fields in code, shown only on pages using the Collection template.\nadd_action( 'acf/init', function () {\n  $field = function ( $name, $label, $type, $extra = array() ) {\n    return array_merge( array( 'key' => 'field_db_' . $name, 'name' => $name, 'label' => $label, 'type' => $type ), $extra );\n  };\n\n  acf_add_local_field_group( array(\n    'key'      => 'group_db_collection',\n    'title'    => 'Collection details',\n    'fields'   => array(\n      $field( 'hero_heading', 'Hero heading', 'text' ),\n      $field( 'hero_text', 'Hero text', 'textarea' ),\n      $field( 'hero_image', 'Hero image', 'image', array( 'return_format' => 'id' ) ),\n      $field( 'button_label', 'Button label', 'text' ),\n      $field( 'button_url', 'Button link', 'url' ),\n    ),\n    'location' => array( array( array( 'param' => 'page_template', 'operator' => '==', 'value' => 'template-collection.php' ) ) ),\n  ) );\n} );\nEOT\n);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/template-collection.php', <<<'EOT'\n<?php\n/**\n * Template Name: Collection\n */\nget_header();\n\nwhile ( have_posts() ) :\n  the_post();\n\n  // Works even when the ACF plugin is switched off.\n  $value   = function ( $name ) {\n    return function_exists( 'get_field' ) ? get_field( $name ) : '';\n  };\n  $heading = $value( 'hero_heading' ) ?: get_the_title();\n  $text    = $value( 'hero_text' );\n  $image   = $value( 'hero_image' );\n  $label   = $value( 'button_label' );\n  $url     = $value( 'button_url' );\n  ?>\n  <section class='hero'>\n    <?php if ( $image ) { echo wp_get_attachment_image( $image, 'large' ); } ?>\n    <h1><?php echo esc_html( $heading ); ?></h1>\n    <?php if ( $text ) : ?>\n      <p><?php echo esc_html( $text ); ?></p>\n    <?php endif; ?>\n    <?php if ( $label && $url ) : ?>\n      <a class='button' href='<?php echo esc_url( $url ); ?>'><?php echo esc_html( $label ); ?></a>\n    <?php endif; ?>\n  </section>\n  <div class='details'><?php the_content(); ?></div>\n  <?php\nendwhile;\n\nget_footer();\nEOT\n);\nfile_put_contents('/wordpress/wp-content/themes/demo-boutique/style.css', <<<'EOT'\n/*\nTheme Name: Demo Boutique\nDescription: Learning theme for a fictional boutique, with a custom page template and ACF fields.\nVersion: 1.0.0\nRequires at least: 6.0\nRequires PHP: 7.4\nText Domain: demo-boutique\n*/\n* { box-sizing: border-box; }\nbody { margin: 0; font-family: Georgia, serif; background: #faf7f2; color: #2a2420; line-height: 1.6; }\n.wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }\na { color: inherit; }\nimg { max-width: 100%; height: auto; display: block; }\n.hero { text-align: center; padding: 48px 0; }\n.hero img { margin: 0 auto 24px; border-radius: 8px; }\n.hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin: 0 0 12px; }\n.button { display: inline-block; padding: 12px 28px; background: #2a2420; color: #fff; text-decoration: none; border-radius: 999px; }\n.details { border-top: 1px solid #ddd3c5; padding-top: 24px; }\nEOT\n);\n"
+    },
+    {
+      "step": "activateTheme",
+      "themeFolderName": "demo-boutique"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\n$id = wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Winter Collection','post_content'=>'A sample page for a fictional boutique.'));\nupdate_post_meta($id, '_wp_page_template', 'template-collection.php');\n$fields = array('hero_heading'=>'The Winter Edit','hero_text'=>'Hand-finished pieces from a fictional demo label.','button_label'=>'Enquire','button_url'=>'https://example.com');\nforeach ($fields as $k=>$v) { update_post_meta($id, $k, $v); update_post_meta($id, '_'.$k, 'field_db_'.$k); }\nupdate_option('show_on_front', 'page'); update_option('page_on_front', $id);\n"
+    }
+  ]
+}{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "advanced-custom-fields"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "runPHP",
       "code": "<?php\nmkdir('/wordpress/wp-content/themes/demo-boutique', 0755, true);\n"
     },
     {
